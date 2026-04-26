@@ -31,6 +31,10 @@ namespace LightHTML
 
             Console.WriteLine("=== Демонстрація типів ===");
             HtmlGenerator.DemonstrateTypes();
+
+            Console.WriteLine("\n" + new string('-', 50) + "\n");
+
+            HtmlGenerator.DemonstrateIterators();
         }
     }
 }

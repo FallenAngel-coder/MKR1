@@ -1,5 +1,6 @@
-﻿using LightHTML.Models.Nodes;
+﻿using LightHTML.Iterators;
 using LightHTML.Models.Enums;
+using LightHTML.Models.Nodes;
 
 namespace LightHTML.Generators
 {
@@ -127,6 +128,80 @@ namespace LightHTML.Generators
             paragraph.AddChild(new LightTextNode("."));
 
             System.Console.WriteLine(paragraph.OuterHTML);
+        }
+        public static void DemonstrateIterators()
+        {
+            Console.WriteLine("=== Демонстрація Iterator Pattern ===");
+
+            // Створюємо тестову структуру
+            var root = new LightElementNode("html", DisplayType.Block, ClosingType.WithClosingTag);
+
+            var head = new LightElementNode("head", DisplayType.Block, ClosingType.WithClosingTag);
+            var title = new LightElementNode("title", DisplayType.Block, ClosingType.WithClosingTag);
+            title.AddChild(new LightTextNode("Iterator Demo"));
+            head.AddChild(title);
+
+            var body = new LightElementNode("body", DisplayType.Block, ClosingType.WithClosingTag);
+            var div1 = new LightElementNode("div", DisplayType.Block, ClosingType.WithClosingTag);
+            div1.AddCSSClass("container");
+            div1.AddChild(new LightTextNode("Div 1"));
+
+            var div2 = new LightElementNode("div", DisplayType.Block, ClosingType.WithClosingTag);
+            div2.AddCSSClass("wrapper");
+            div2.AddChild(new LightTextNode("Div 2"));
+            div2.AddChild(div1);
+
+            var span = new LightElementNode("span", DisplayType.Inline, ClosingType.WithClosingTag);
+            span.AddChild(new LightTextNode("Span text"));
+            div1.AddChild(span);
+
+            body.AddChild(div2);
+            root.AddChild(head);
+            root.AddChild(body);
+
+            // Обхід в глибину (DFS)
+            Console.WriteLine("\n1. Обхід в глибину (Depth-First Search):");
+            Console.WriteLine(new string('-', 40));
+            var dfsIterator = new DepthFirstIterator(root);
+            int dfsCount = 0;
+            while (dfsIterator.HasNext())
+            {
+                var node = dfsIterator.Next();
+                dfsCount++;
+                Console.Write($"{dfsCount}. ");
+
+                if (node is LightElementNode elementNode)
+                {
+                    Console.WriteLine($"Element: <{elementNode.TagName}> (children: {elementNode.ChildCount})");
+                }
+                else if (node is LightTextNode textNode)
+                {
+                    Console.WriteLine($"Text: \"{textNode.Text}\"");
+                }
+            }
+
+            // Обхід в ширину (BFS)
+            Console.WriteLine("\n2. Обхід в ширину (Breadth-First Search):");
+            Console.WriteLine(new string('-', 40));
+            var bfsIterator = new BreadthFirstIterator(root);
+            int bfsCount = 0;
+            while (bfsIterator.HasNext())
+            {
+                var node = bfsIterator.Next();
+                bfsCount++;
+                Console.Write($"{bfsCount}. ");
+
+                if (node is LightElementNode elementNode)
+                {
+                    Console.WriteLine($"Element: <{elementNode.TagName}> (children: {elementNode.ChildCount})");
+                }
+                else if (node is LightTextNode textNode)
+                {
+                    Console.WriteLine($"Text: \"{textNode.Text}\"");
+                }
+            }
+
+            Console.WriteLine($"\nВсього вузлів: DFS={dfsCount}, BFS={bfsCount}");
         }
     }
 }
