@@ -20,18 +20,27 @@ namespace LightHTML.Models.Nodes
             _closingType = closingType;
             _cssClasses = new List<string>();
             _children = new List<LightNode>();
+            OnCreated(); // Викликаємо хук при створенні
         }
 
         public string TagName
         {
             get => _tagName;
-            set => _tagName = value ?? throw new ArgumentNullException(nameof(value));
+            set
+            {
+                _tagName = value ?? throw new ArgumentNullException(nameof(value));
+                OnStylesApplied(); // Викликаємо хук при зміні тега
+            }
         }
 
         public Models.Enums.DisplayType DisplayType
         {
             get => _displayType;
-            set => _displayType = value;
+            set
+            {
+                _displayType = value;
+                OnStylesApplied(); // Викликаємо хук при зміні типу відображення
+            }
         }
 
         public Models.Enums.ClosingType ClosingType
@@ -50,13 +59,17 @@ namespace LightHTML.Models.Nodes
             if (!string.IsNullOrEmpty(className) && !_cssClasses.Contains(className))
             {
                 _cssClasses.Add(className);
+                OnClassListApplied(); // Викликаємо хук при додаванні класу
             }
         }
 
         // Видалення CSS класу
         public void RemoveCSSClass(string className)
         {
-            _cssClasses.Remove(className);
+            if (_cssClasses.Remove(className))
+            {
+                OnClassListApplied(); // Викликаємо хук при видаленні класу
+            }
         }
 
         // Додавання дочірнього елемента
@@ -65,18 +78,26 @@ namespace LightHTML.Models.Nodes
             if (child != null)
             {
                 _children.Add(child);
+                child.OnInserted(); // Сповіщаємо дочірній елемент про вставку
             }
         }
 
         // Видалення дочірнього елемента
         public void RemoveChild(LightNode child)
         {
-            _children.Remove(child);
+            if (_children.Remove(child))
+            {
+                child.OnRemoved(); // Сповіщаємо дочірній елемент про видалення
+            }
         }
 
         // Очищення всіх дочірніх елементів
         public void ClearChildren()
         {
+            foreach (var child in _children)
+            {
+                child.OnRemoved(); // Сповіщаємо кожен дочірній елемент про видалення
+            }
             _children.Clear();
         }
 
@@ -170,6 +191,43 @@ namespace LightHTML.Models.Nodes
             sb.Append($"</{_tagName}>");
 
             return sb.ToString();
+        }
+
+        // Перевизначаємо хуки життєвого циклу для елементів
+        public override void OnCreated()
+        {
+            base.OnCreated();
+            Console.WriteLine($"[Lifecycle] Element created: <{_tagName}>");
+        }
+
+        public override void OnInserted()
+        {
+            base.OnInserted();
+            Console.WriteLine($"[Lifecycle] Element <{_tagName}> inserted into parent");
+        }
+
+        public override void OnRemoved()
+        {
+            base.OnRemoved();
+            Console.WriteLine($"[Lifecycle] Element <{_tagName}> removed from parent");
+        }
+
+        public override void OnStylesApplied()
+        {
+            base.OnStylesApplied();
+            Console.WriteLine($"[Lifecycle] Styles applied to <{_tagName}>, display type: {_displayType}");
+        }
+
+        public override void OnClassListApplied()
+        {
+            base.OnClassListApplied();
+            Console.WriteLine($"[Lifecycle] Class list updated for <{_tagName}>, classes: [{string.Join(", ", _cssClasses)}]");
+        }
+
+        public override void OnTextRendered()
+        {
+            base.OnTextRendered();
+            Console.WriteLine($"[Lifecycle] Text rendered for <{_tagName}>");
         }
     }
 }
