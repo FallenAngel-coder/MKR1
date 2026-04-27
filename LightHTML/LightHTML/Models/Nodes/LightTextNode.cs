@@ -1,4 +1,6 @@
-﻿namespace LightHTML.Models.Nodes
+﻿using LightHTML.Visitors;
+
+namespace LightHTML.Models.Nodes
 {
     // Клас для текстових вузлів
     public class LightTextNode : LightNode
@@ -20,5 +22,10 @@
         public override string InnerHTML => _text;
 
         public override string ToString() => _text;
+
+        public override void Accept(ILightNodeVisitor visitor)
+        {
+            visitor.Visit(this);
+        }
     }
 }
