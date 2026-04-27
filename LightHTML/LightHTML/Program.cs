@@ -1,7 +1,8 @@
 ﻿using System;
 using System.Text;
 using LightHTML.Models.Nodes;
-using LightHTML.Generators;
+using LightHTML.Models.Enums;
+using LightHTML.States;
 
 namespace LightHTML
 {
@@ -11,26 +12,32 @@ namespace LightHTML
         {
             Console.OutputEncoding = Encoding.UTF8;
 
-            Console.WriteLine("=== Приклад таблиці ===");
-            var table = HtmlGenerator.CreateTable();
-            Console.WriteLine("Звичайний OuterHTML:");
-            Console.WriteLine(table.OuterHTML);
-            Console.WriteLine("\nВідформатований HTML:");
-            Console.WriteLine(table.GetFormattedHTML());
+            Console.WriteLine("=== Демонстрація State Pattern ===\n");
 
-            Console.WriteLine("\n" + new string('-', 50) + "\n");
+            var div = new LightElementNode("div", DisplayType.Block, ClosingType.WithClosingTag);
+            Console.WriteLine($"Початковий стан: {div.StateContext.CurrentState.GetStateName()}");
 
-            Console.WriteLine("=== Приклад списку ===");
-            var list = HtmlGenerator.CreateList();
-            Console.WriteLine("Звичайний OuterHTML:");
-            Console.WriteLine(list.OuterHTML);
-            Console.WriteLine("\nВідформатований HTML:");
-            Console.WriteLine(list.GetFormattedHTML());
+            var textNode = new LightTextNode("Hello State Pattern!");
+            div.AddChild(textNode);
+            Console.WriteLine($"HTML: {div.OuterHTML}");
 
-            Console.WriteLine("\n" + new string('-', 50) + "\n");
+            Console.WriteLine("\n--- Вставка в DOM ---");
+            div.StateContext.Insert();
 
-            Console.WriteLine("=== Демонстрація типів ===");
-            HtmlGenerator.DemonstrateTypes();
+            Console.WriteLine("\n--- Блокування ---");
+            div.StateContext.Lock();
+
+            Console.WriteLine("\nСпроба змінити заблокований елемент:");
+            Console.WriteLine($"Можна змінювати: {div.StateContext.CanModify()}");
+
+            Console.WriteLine("\n--- Розблокування ---");
+            div.StateContext.Unlock();
+            Console.WriteLine($"Можна змінювати: {div.StateContext.CanModify()}");
+
+            Console.WriteLine("\n--- Видалення ---");
+            div.StateContext.Remove();
+            Console.WriteLine($"Рендер: {div.StateContext.Render()}");
+            Console.WriteLine($"Можна додавати дітей: {div.StateContext.CanAddChild()}");
         }
     }
 }

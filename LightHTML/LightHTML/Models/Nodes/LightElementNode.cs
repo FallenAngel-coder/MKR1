@@ -1,10 +1,10 @@
 ﻿using System;
 using System.Collections.Generic;
 using System.Text;
+using LightHTML.States;
 
 namespace LightHTML.Models.Nodes
 {
-    // Клас для елементів розмітки
     public class LightElementNode : LightNode
     {
         private string _tagName;
@@ -12,6 +12,7 @@ namespace LightHTML.Models.Nodes
         private Models.Enums.ClosingType _closingType;
         private List<string> _cssClasses;
         private List<LightNode> _children;
+        private ElementStateContext _stateContext;
 
         public LightElementNode(string tagName, Models.Enums.DisplayType displayType = Models.Enums.DisplayType.Block, Models.Enums.ClosingType closingType = Models.Enums.ClosingType.WithClosingTag)
         {
@@ -20,18 +21,35 @@ namespace LightHTML.Models.Nodes
             _closingType = closingType;
             _cssClasses = new List<string>();
             _children = new List<LightNode>();
+            _stateContext = new ElementStateContext(this);
         }
 
         public string TagName
         {
             get => _tagName;
-            set => _tagName = value ?? throw new ArgumentNullException(nameof(value));
+            set
+            {
+                if (_stateContext.CanModify())
+                {
+                    _tagName = value ?? throw new ArgumentNullException(nameof(value));
+                }
+                else
+                {
+                    Console.WriteLine($"Помилка: Не можна змінювати тег в стані {_stateContext.CurrentState.GetStateName()}");
+                }
+            }
         }
 
         public Models.Enums.DisplayType DisplayType
         {
             get => _displayType;
-            set => _displayType = value;
+            set
+            {
+                if (_stateContext.CanModify())
+                {
+                    _displayType = value;
+                }
+            }
         }
 
         public Models.Enums.ClosingType ClosingType
@@ -43,44 +61,60 @@ namespace LightHTML.Models.Nodes
         public IReadOnlyList<string> CSSClasses => _cssClasses.AsReadOnly();
         public int ChildCount => _children.Count;
         public IReadOnlyList<LightNode> Children => _children.AsReadOnly();
+        public ElementStateContext StateContext => _stateContext;
 
-        // Додавання CSS класу
         public void AddCSSClass(string className)
         {
-            if (!string.IsNullOrEmpty(className) && !_cssClasses.Contains(className))
+            if (_stateContext.CanModify() && !string.IsNullOrEmpty(className) && !_cssClasses.Contains(className))
             {
                 _cssClasses.Add(className);
             }
-        }
-
-        // Видалення CSS класу
-        public void RemoveCSSClass(string className)
-        {
-            _cssClasses.Remove(className);
-        }
-
-        // Додавання дочірнього елемента
-        public void AddChild(LightNode child)
-        {
-            if (child != null)
+            else if (!_stateContext.CanModify())
             {
-                _children.Add(child);
+                Console.WriteLine($"Помилка: Не можна додавати CSS класи в стані {_stateContext.CurrentState.GetStateName()}");
             }
         }
 
-        // Видалення дочірнього елемента
+        public void RemoveCSSClass(string className)
+        {
+            if (_stateContext.CanModify())
+            {
+                _cssClasses.Remove(className);
+            }
+        }
+
+        public void AddChild(LightNode child)
+        {
+            if (_stateContext.CanAddChild() && child != null)
+            {
+                _children.Add(child);
+            }
+            else if (!_stateContext.CanAddChild())
+            {
+                Console.WriteLine($"Помилка: Не можна додавати дочірні елементи в стані {_stateContext.CurrentState.GetStateName()}");
+            }
+        }
+
         public void RemoveChild(LightNode child)
         {
-            _children.Remove(child);
+            if (_stateContext.CanRemoveChild())
+            {
+                _children.Remove(child);
+            }
+            else if (!_stateContext.CanRemoveChild())
+            {
+                Console.WriteLine($"Помилка: Не можна видаляти дочірні елементи в стані {_stateContext.CurrentState.GetStateName()}");
+            }
         }
 
-        // Очищення всіх дочірніх елементів
         public void ClearChildren()
         {
-            _children.Clear();
+            if (_stateContext.CanModify())
+            {
+                _children.Clear();
+            }
         }
 
-        // Генерація рядка з CSS класами
         private string GetClassAttribute()
         {
             if (_cssClasses.Count == 0)
@@ -89,7 +123,6 @@ namespace LightHTML.Models.Nodes
             return $" class=\"{string.Join(" ", _cssClasses)}\"";
         }
 
-        // Внутрішній HTML (тільки вміст)
         public override string InnerHTML
         {
             get
@@ -103,14 +136,12 @@ namespace LightHTML.Models.Nodes
             }
         }
 
-        // Зовнішній HTML (з тегами)
         public override string OuterHTML
         {
             get
             {
                 StringBuilder sb = new StringBuilder();
 
-                // Відкриваючий тег
                 sb.Append($"<{_tagName}{GetClassAttribute()}");
 
                 if (_closingType == Models.Enums.ClosingType.SelfClosing)
@@ -128,7 +159,6 @@ namespace LightHTML.Models.Nodes
             }
         }
 
-        // Виведення з форматуванням (відступи)
         public string GetFormattedHTML(int indentLevel = 0)
         {
             StringBuilder sb = new StringBuilder();
@@ -152,7 +182,6 @@ namespace LightHTML.Models.Nodes
                 {
                     if (child is LightTextNode textNode)
                     {
-                        // Для текстових вузлів додаємо відступ
                         if (!string.IsNullOrEmpty(textNode.Text.Trim()))
                         {
                             sb.AppendLine($"{indent}  {textNode.Text}");
