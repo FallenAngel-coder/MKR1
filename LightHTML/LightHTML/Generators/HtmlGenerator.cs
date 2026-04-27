@@ -1,5 +1,6 @@
-﻿using LightHTML.Models.Nodes;
+﻿using LightHTML.Commands;
 using LightHTML.Models.Enums;
+using LightHTML.Models.Nodes;
 
 namespace LightHTML.Generators
 {
@@ -127,6 +128,97 @@ namespace LightHTML.Generators
             paragraph.AddChild(new LightTextNode("."));
 
             System.Console.WriteLine(paragraph.OuterHTML);
+        }
+        public static void DemonstrateCommands()
+        {
+            Console.WriteLine("=== Демонстрація Command Pattern ===");
+
+            var invoker = new CommandInvoker();
+
+            // Створюємо початкову структуру
+            var root = new LightElementNode("div", DisplayType.Block, ClosingType.WithClosingTag);
+            root.AddCSSClass("container");
+            Console.WriteLine("Початковий стан:");
+            Console.WriteLine(root.OuterHTML);
+
+            // Команда 1: Додаємо текст
+            var textNode = new LightTextNode("Hello World");
+            var addTextCommand = new AddChildCommand(root, textNode);
+            invoker.ExecuteCommand(addTextCommand);
+            Console.WriteLine("\nПісля додавання тексту:");
+            Console.WriteLine(root.OuterHTML);
+
+            // Команда 2: Додаємо дочірній елемент
+            var childDiv = new LightElementNode("div", DisplayType.Block, ClosingType.WithClosingTag);
+            childDiv.AddCSSClass("inner");
+            var addChildCommand = new AddChildCommand(root, childDiv);
+            invoker.ExecuteCommand(addChildCommand);
+            Console.WriteLine("\nПісля додавання дочірнього div:");
+            Console.WriteLine(root.OuterHTML);
+
+            // Команда 3: Змінюємо текст
+            var changeTextCommand = new SetTextCommand(textNode, "Updated Text!");
+            invoker.ExecuteCommand(changeTextCommand);
+            Console.WriteLine("\nПісля зміни тексту:");
+            Console.WriteLine(root.OuterHTML);
+
+            // Команда 4: Додаємо CSS клас
+            var addClassCommand = new AddCSSClassCommand(root, "highlighted");
+            invoker.ExecuteCommand(addClassCommand);
+            Console.WriteLine("\nПісля додавання CSS класу:");
+            Console.WriteLine(root.OuterHTML);
+
+            // Показуємо історію
+            invoker.ShowHistory();
+
+            // Відміняємо останню команду (видалення класу)
+            Console.WriteLine("=== Відміна останньої команди ===");
+            invoker.Undo();
+            Console.WriteLine("\nПісля Undo:");
+            Console.WriteLine(root.OuterHTML);
+
+            // Відміняємо ще одну (повертаємо старий текст)
+            Console.WriteLine("\n=== Відміна ще однієї команди ===");
+            invoker.Undo();
+            Console.WriteLine("\nПісля другого Undo:");
+            Console.WriteLine(root.OuterHTML);
+
+            // Повторюємо команду (знову міняємо текст)
+            Console.WriteLine("\n=== Повтор команди (Redo) ===");
+            invoker.Redo();
+            Console.WriteLine("\nПісля Redo:");
+            Console.WriteLine(root.OuterHTML);
+
+            // Показуємо фінальну історію
+            invoker.ShowHistory();
+
+            // Створюємо складніший приклад з видаленням
+            Console.WriteLine("\n=== Приклад з видаленням ===");
+            var list = new LightElementNode("ul", DisplayType.Block, ClosingType.WithClosingTag);
+
+            var item1 = new LightElementNode("li", DisplayType.Block, ClosingType.WithClosingTag);
+            item1.AddChild(new LightTextNode("Item 1"));
+
+            var item2 = new LightElementNode("li", DisplayType.Block, ClosingType.WithClosingTag);
+            item2.AddChild(new LightTextNode("Item 2"));
+
+            var addItem1 = new AddChildCommand(list, item1);
+            var addItem2 = new AddChildCommand(list, item2);
+
+            var invoker2 = new CommandInvoker();
+            invoker2.ExecuteCommand(addItem1);
+            invoker2.ExecuteCommand(addItem2);
+
+            Console.WriteLine("\nПісля додавання елементів:");
+            Console.WriteLine(list.OuterHTML);
+
+            var removeCommand = new RemoveChildCommand(list, item1);
+            invoker2.ExecuteCommand(removeCommand);
+
+            Console.WriteLine("\nПісля видалення Item 1:");
+            Console.WriteLine(list.OuterHTML);
+
+            invoker2.ShowHistory();
         }
     }
 }
